@@ -21,18 +21,17 @@ func main() {
 	subscriber, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
 		Client: rdb,
 	}, logger)
+	if err != nil {
+		panic(err)
+	}
 
-	messages, err := subscriber.Subscribe(context.Background(), "orders")
+	messages, err := subscriber.Subscribe(context.Background(), "progress")
 	if err != nil {
 		panic(err)
 	}
 
 	for msg := range messages {
-		payload := string(msg.Payload)
-		msgId := msg.UUID
-		fmt.Printf("Message ID: %s - Payload: %s\n", msgId, payload)
+		fmt.Printf("Message ID: %v - %v%%\n", msg.UUID, string(msg.Payload))
 		msg.Ack()
 	}
-
-	go subscriber.Close()
 }
