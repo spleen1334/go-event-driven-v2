@@ -18,12 +18,12 @@ func (h Handler) PostTicketsConfirmation(c echo.Context) error {
 	}
 
 	for _, ticket := range request.Tickets {
-		err = h.receiptsService.IssueReceipt(c.Request().Context(), ticket)
+		err = h.worker.ReceiptsService.IssueReceipt(c.Request().Context(), ticket)
 		if err != nil {
 			return err
 		}
 
-		err = h.spreadsheetsAPI.AppendRow(c.Request().Context(), "tickets-to-print", []string{ticket})
+		err = h.worker.SpreadsheetsAPI.AppendRow(c.Request().Context(), "tickets-to-print", []string{ticket})
 		if err != nil {
 			return err
 		}

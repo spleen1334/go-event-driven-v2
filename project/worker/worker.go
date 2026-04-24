@@ -20,8 +20,8 @@ type Message struct {
 type Worker struct {
 	queue chan Message
 
-	spreadsheetsAPI SpreadsheetsAPI
-	receiptsService ReceiptsService
+	SpreadsheetsAPI SpreadsheetsAPI
+	ReceiptsService ReceiptsService
 }
 
 type SpreadsheetsAPI interface {
@@ -39,8 +39,8 @@ func NewWorker(
 	return &Worker{
 		queue: make(chan Message, 100),
 
-		spreadsheetsAPI: spreadsheetsAPI,
-		receiptsService: receiptsService,
+		SpreadsheetsAPI: spreadsheetsAPI,
+		ReceiptsService: receiptsService,
 	}
 }
 
@@ -54,12 +54,12 @@ func (w *Worker) Run(ctx context.Context) {
 	for msg := range w.queue {
 		switch msg.Task {
 		case TaskIssueReceipt:
-			err := w.receiptsService.IssueReceipt(ctx, msg.TicketID)
+			err := w.ReceiptsService.IssueReceipt(ctx, msg.TicketID)
 			if err != nil {
 				slog.With("error", err).Error("failed to issue the receipt")
 			}
 		case TaskAppendToTracker:
-			err := w.spreadsheetsAPI.AppendRow(ctx, "tickets-to-print", []string{msg.TicketID})
+			err := w.SpreadsheetsAPI.AppendRow(ctx, "tickets-to-print", []string{msg.TicketID})
 			if err != nil {
 				slog.With("error", err).Error("failed to append to tracker")
 			}
