@@ -40,33 +40,31 @@ func NewHandler(
 }
 
 func (h Handler) SignUp(u User) error {
-	// This is a critical operation, so it should be done synchronously.
 	if err := h.repository.CreateUserAccount(u); err != nil {
 		return err
 	}
 
-	// TODO: make it asynchronous
 	go func() {
 		for {
-			if err := h.newsletterClient.AddToNewsletter(u); err != nil {
-				log.Printf("failed to add user to the newsletter: %v", err)
+			err := h.newsletterClient.AddToNewsletter(u)
+			if err != nil {
+				log.Println("Retrying newsletter subscription for", u.Email)
 				time.Sleep(1 * time.Second)
 				continue
 			}
-			break
+			return
 		}
 	}()
 
-	// TODO: make it asynchronous
 	go func() {
-
 		for {
-			if err := h.notificationsClient.SendNotification(u); err != nil {
-				log.Printf("failed to send notification: %v", err)
+			err := h.notificationsClient.SendNotification(u)
+			if err != nil {
+				log.Println("Retrying notification for", u.Email)
 				time.Sleep(1 * time.Second)
 				continue
 			}
-			break
+			return
 		}
 	}()
 
