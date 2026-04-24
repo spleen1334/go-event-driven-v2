@@ -2,9 +2,10 @@ package http
 
 import (
 	"net/http"
-	"tickets/worker"
 
 	"github.com/labstack/echo/v4"
+
+	"tickets/worker"
 )
 
 type ticketsConfirmationRequest struct {
@@ -22,7 +23,8 @@ func (h Handler) PostTicketsConfirmation(c echo.Context) error {
 		h.worker.Send(
 			worker.Message{
 				Task:     worker.TaskIssueReceipt,
-				TicketID: ticket},
+				TicketID: ticket,
+			},
 			worker.Message{
 				Task:     worker.TaskAppendToTracker,
 				TicketID: ticket,

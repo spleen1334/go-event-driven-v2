@@ -8,7 +8,7 @@ import (
 	"github.com/labstack/echo/v4"
 
 	ticketsHttp "tickets/http"
-	worker "tickets/worker"
+	"tickets/worker"
 )
 
 type Service struct {
