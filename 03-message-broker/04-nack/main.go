@@ -18,6 +18,19 @@ func ConsumeMessages(sub message.Subscriber, alarmClient AlarmClient) {
 	}
 
 	for msg := range messages {
-
+		status := string(msg.Payload)
+		switch status {
+		case "1":
+			err := alarmClient.StartAlarm()
+			if err != nil {
+				msg.Nack()
+			}
+		case "0":
+			err := alarmClient.StopAlarm()
+			if err != nil {
+				msg.Nack()
+			}
+		}
+		msg.Ack()
 	}
 }
