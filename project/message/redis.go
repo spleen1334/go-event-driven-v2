@@ -1,8 +1,6 @@
 package message
 
 import (
-	"context"
-
 	"github.com/ThreeDotsLabs/watermill"
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
 	"github.com/ThreeDotsLabs/watermill/message"
@@ -29,34 +27,4 @@ func NewRedisClient(addr string) *redis.Client {
 		// blocking XREADGROUP connections, publishers can starve. Raise the limit to be safe.
 		PoolSize: 200,
 	})
-}
-
-func NewRedisSubscriber(rdb *redis.Client, watermillLogger watermill.LoggerAdapter, consumerGroup string) message.Subscriber {
-	var sub message.Subscriber
-	sub, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
-		Client:        rdb,
-		ConsumerGroup: consumerGroup,
-	}, watermillLogger)
-	if err != nil {
-		panic(err)
-	}
-
-	return sub
-}
-
-type Action func(ctx context.Context) error
-
-func ProcessMessages(sub message.Subscriber, action Action) {
-	messages, err := sub.Subscribe(context.Background(), "orders-placed")
-	if err != nil {
-		panic(err)
-	}
-
-	for msg := range messages {
-		if err := action(msg.Context()); err != nil {
-			msg.Nack()
-		} else {
-			msg.Ack()
-		}
-	}
 }

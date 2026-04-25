@@ -6,13 +6,11 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-func NewHttpRouter(publisher message.Publisher, spreadSub message.Subscriber, receiptsSub message.Subscriber) *echo.Echo {
+func NewHttpRouter(publisher message.Publisher) *echo.Echo {
 	e := libHttp.NewEcho()
 
 	handler := Handler{
-		publisher:   publisher,
-		spreadSub:   spreadSub,
-		receiptsSub: receiptsSub,
+		publisher: publisher,
 	}
 
 	e.POST("/tickets-confirmation", handler.PostTicketsConfirmation)

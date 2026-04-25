@@ -20,11 +20,16 @@ func (h Handler) PostTicketsConfirmation(c echo.Context) error {
 	}
 
 	for _, ticket := range request.Tickets {
-		err = h.publisher.Publish("issue-receipt", message.NewMessage(watermill.NewUUID(), []byte(ticket)))
+		msg := message.NewMessage(watermill.NewUUID(), []byte(ticket))
+
+		err = h.publisher.Publish("issue-receipt", msg)
 		if err != nil {
 			return err
 		}
-		err = h.publisher.Publish("append-to-tracker", message.NewMessage(watermill.NewUUID(), []byte(ticket)))
+
+		msg = message.NewMessage(watermill.NewUUID(), []byte(ticket))
+
+		err = h.publisher.Publish("append-to-tracker", msg)
 		if err != nil {
 			return err
 		}

@@ -3,40 +3,45 @@ package service
 import (
 	"context"
 	"errors"
+	"log/slog"
 	stdHTTP "net/http"
 
-	"github.com/ThreeDotsLabs/watermill/message"
+	"github.com/ThreeDotsLabs/watermill"
+	watermillMessage "github.com/ThreeDotsLabs/watermill/message"
 	"github.com/labstack/echo/v4"
+	"github.com/redis/go-redis/v9"
 
 	ticketsHttp "tickets/http"
-	"tickets/worker"
+	"tickets/message"
 )
 
 type Service struct {
-	echoRouter      *echo.Echo
-	publisher       message.Publisher
-	receiptsSub     message.Subscriber
-	spreadSub       message.Subscriber
-	spreadsheetsAPI worker.SpreadsheetsAPI
-	receiptsService worker.ReceiptsService
+	echoRouter *echo.Echo
 }
 
 func New(
-	spreadsheetsAPI worker.SpreadsheetsAPI,
-	receiptsService worker.ReceiptsService,
-	publisher message.Publisher,
-	receiptsSub message.Subscriber,
-	spreadSub message.Subscriber,
+	redisClient *redis.Client,
+	spreadsheetsAPI message.SpreadsheetsAPI,
+	receiptsService message.ReceiptsService,
 ) Service {
-	echoRouter := ticketsHttp.NewHttpRouter(publisher, spreadSub, receiptsSub)
+	watermillLogger := watermill.NewSlogLogger(slog.Default())
+
+	var redisPublisher watermillMessage.Publisher
+	redisPublisher = message.NewRedisPublisher(redisClient, watermillLogger)
+
+	message.NewHandlers(
+		receiptsService,
+		spreadsheetsAPI,
+		redisClient,
+		watermillLogger,
+	)
+
+	echoRouter := ticketsHttp.NewHttpRouter(
+		redisPublisher,
+	)
 
 	return Service{
-		echoRouter:      echoRouter,
-		publisher:       publisher,
-		spreadSub:       spreadSub,
-		receiptsSub:     receiptsSub,
-		spreadsheetsAPI: spreadsheetsAPI,
-		receiptsService: receiptsService,
+		echoRouter,
 	}
 }
 
@@ -45,36 +50,6 @@ func (s Service) Run(ctx context.Context) error {
 	if err != nil && !errors.Is(err, stdHTTP.ErrServerClosed) {
 		return err
 	}
-
-	go func() {
-		messages, err := s.receiptsSub.Subscribe(context.Background(), "issue-receipt")
-		if err != nil {
-			panic(err)
-		}
-
-		for msg := range messages {
-			err := s.receiptsService.IssueReceipt(context.Background(), string(msg.Payload))
-			if err != nil {
-				msg.Nack()
-			}
-			msg.Ack()
-		}
-	}()
-
-	go func() {
-		messages, err := s.spreadSub.Subscribe(context.Background(), "append-to-tracker")
-		if err != nil {
-			panic(err)
-		}
-
-		for msg := range messages {
-			err := s.spreadsheetsAPI.AppendRow(context.Background(), "tickets-to-print", []string{string(msg.Payload)})
-			if err != nil {
-				msg.Nack()
-			}
-			msg.Ack()
-		}
-	}()
 
 	return nil
 }
