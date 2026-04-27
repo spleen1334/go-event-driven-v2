@@ -10,6 +10,7 @@ import (
 	watermillMessage "github.com/ThreeDotsLabs/watermill/message"
 	"github.com/labstack/echo/v4"
 	"github.com/redis/go-redis/v9"
+	"golang.org/x/sync/errgroup"
 
 	ticketsHttp "tickets/http"
 	"tickets/message"
@@ -48,18 +49,25 @@ func New(
 }
 
 func (s Service) Run(ctx context.Context) error {
-	go func() {
-		err := s.watermillRouter.Run(ctx)
-		if err != nil {
-			// TODO: we will improve it in a next exercise
-			slog.With("error", err).Error("Failed to run watermill router")
+	errgrp, ctx := errgroup.WithContext(ctx)
+
+	errgrp.Go(func() error {
+		return s.watermillRouter.Run(ctx)
+	})
+
+	errgrp.Go(func() error {
+		err := s.echoRouter.Start(":8080")
+
+		if err != nil && !errors.Is(err, stdHTTP.ErrServerClosed) {
+			return err
 		}
-	}()
+		return nil
+	})
 
-	err := s.echoRouter.Start(":8080")
-	if err != nil && !errors.Is(err, stdHTTP.ErrServerClosed) {
-		return err
-	}
+	errgrp.Go(func() error {
+		<-ctx.Done()
+		return s.echoRouter.Shutdown(context.Background())
+	})
 
-	return nil
+	return errgrp.Wait()
 }
