@@ -35,6 +35,22 @@ func main() {
 	}
 
 	// TODO: Add your handler here
+	router.AddHandler(
+		"my_router",
+		"temperature-celsius",
+		sub,
+		"temperature-fahrenheit",
+		pub,
+		func(msg *message.Message) ([]*message.Message, error) {
+			cel := string(msg.Payload)
+			f, err := celsiusToFahrenheit(cel)
+			if err != nil {
+				panic(err)
+			}
+			newMsg := message.NewMessage(watermill.NewUUID(), []byte(f))
+			return []*message.Message{newMsg}, nil
+		},
+	)
 
 	err = router.Run(context.Background())
 	if err != nil {
