@@ -33,9 +33,9 @@ func NewWatermillRouter(receiptsService event.ReceiptsService, spreadsheetsAPI e
 		panic(err)
 	}
 
-	ticketBookingCanceledSub, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
+	cancelTicketSub, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
 		Client:        rdb,
-		ConsumerGroup: "ticket-booking-canceled",
+		ConsumerGroup: "cancel-ticket",
 	}, watermillLogger)
 	if err != nil {
 		panic(err)
@@ -72,17 +72,16 @@ func NewWatermillRouter(receiptsService event.ReceiptsService, spreadsheetsAPI e
 	)
 
 	router.AddConsumerHandler(
-		"ticket_booking_canceled",
+		"cancel_ticket",
 		"TicketBookingCanceled",
-		ticketBookingCanceledSub,
+		cancelTicketSub,
 		func(msg *message.Message) error {
 			var event entities.TicketBookingCanceled
 			err := json.Unmarshal(msg.Payload, &event)
 			if err != nil {
 				return err
 			}
-
-			return handler.AppendToTrackerCanceled(msg.Context(), event)
+			return handler.CancelTicket(msg.Context(), event)
 		},
 	)
 
