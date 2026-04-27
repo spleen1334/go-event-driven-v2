@@ -36,9 +36,13 @@ func (h Handler) PostTicketsStatus(c echo.Context) error {
 				TicketID: ticket.TicketID,
 				Price:    ticket.Price,
 			}
-			issueReceiptPayloadJSON, err := json.Marshal(issueReceiptPayload)
 
-			msg := message.NewMessage(watermill.NewUUID(), issueReceiptPayloadJSON)
+			issueReceiptJSON, err := json.Marshal(issueReceiptPayload)
+			if err != nil {
+				return err
+			}
+
+			msg := message.NewMessage(watermill.NewUUID(), issueReceiptJSON)
 			err = h.publisher.Publish("issue-receipt", msg)
 			if err != nil {
 				return err
