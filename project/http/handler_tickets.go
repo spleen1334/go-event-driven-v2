@@ -1,13 +1,14 @@
 package http
 
 import (
-	"encoding/json"
+	"fmt"
 	"net/http"
-	"tickets/entities"
 
 	"github.com/ThreeDotsLabs/watermill"
 	"github.com/ThreeDotsLabs/watermill/message"
 	"github.com/labstack/echo/v4"
+
+	"tickets/entities"
 )
 
 type TicketsStatusRequest struct {
@@ -29,19 +30,20 @@ func (h Handler) PostTicketsStatus(c echo.Context) error {
 	}
 
 	for _, ticket := range request.Tickets {
-		event, err := json.Marshal(ticket)
-		msg := message.NewMessage(watermill.NewUUID(), event)
+		if ticket.Status == "confirmed" {
+			msg := message.NewMessage(watermill.NewUUID(), []byte(ticket.TicketID))
 
-		err = h.publisher.Publish("issue-receipt", msg)
-		if err != nil {
-			return err
-		}
+			err = h.publisher.Publish("issue-receipt", msg)
+			if err != nil {
+				return err
+			}
 
-		msg = message.NewMessage(watermill.NewUUID(), event)
-
-		err = h.publisher.Publish("append-to-tracker", msg)
-		if err != nil {
-			return err
+			err = h.publisher.Publish("append-to-tracker", msg)
+			if err != nil {
+				return err
+			}
+		} else {
+			return fmt.Errorf("unknown ticket status: %s", ticket.Status)
 		}
 	}
 
