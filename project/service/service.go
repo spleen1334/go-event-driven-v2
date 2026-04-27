@@ -17,6 +17,7 @@ import (
 
 type Service struct {
 	echoRouter *echo.Echo
+	router     *watermillMessage.Router
 }
 
 func New(
@@ -26,6 +27,8 @@ func New(
 ) Service {
 	watermillLogger := watermill.NewSlogLogger(slog.Default())
 
+	router := watermillMessage.NewDefaultRouter(watermillLogger)
+
 	var redisPublisher watermillMessage.Publisher
 	redisPublisher = message.NewRedisPublisher(redisClient, watermillLogger)
 
@@ -34,6 +37,7 @@ func New(
 		spreadsheetsAPI,
 		redisClient,
 		watermillLogger,
+		router,
 	)
 
 	echoRouter := ticketsHttp.NewHttpRouter(
@@ -42,6 +46,7 @@ func New(
 
 	return Service{
 		echoRouter,
+		router,
 	}
 }
 
@@ -50,6 +55,13 @@ func (s Service) Run(ctx context.Context) error {
 	if err != nil && !errors.Is(err, stdHTTP.ErrServerClosed) {
 		return err
 	}
+
+	go func() {
+		err := s.router.Run(context.Background())
+		if err != nil {
+			panic(err)
+		}
+	}()
 
 	return nil
 }
