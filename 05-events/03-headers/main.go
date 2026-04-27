@@ -6,8 +6,13 @@ import (
 
 	"github.com/ThreeDotsLabs/watermill"
 	"github.com/ThreeDotsLabs/watermill/message"
-	"github.com/google/uuid"
 )
+
+type MessageHeader struct {
+	ID         string `json:"id"`
+	EventName  string `json:"event_name"`
+	OccurredAt string `json:"occurred_at"`
+}
 
 type ProductOutOfStock struct {
 	Header    MessageHeader `json:"header"`
@@ -24,12 +29,6 @@ type Publisher struct {
 	pub message.Publisher
 }
 
-type MessageHeader struct {
-	ID         string `json:"id"`
-	EventName  string `json:"event_name"`
-	OccurredAt string `json:"occurred_at"`
-}
-
 func NewPublisher(pub message.Publisher) Publisher {
 	return Publisher{
 		pub: pub,
@@ -38,7 +37,7 @@ func NewPublisher(pub message.Publisher) Publisher {
 
 func (p Publisher) PublishProductOutOfStock(productID string) error {
 	event := ProductOutOfStock{
-		Header:    NewMessageHeader("ProductOutOfStock"),
+		Header:    newMessageHeader("ProductOutOfStock"),
 		ProductID: productID,
 	}
 
@@ -54,7 +53,7 @@ func (p Publisher) PublishProductOutOfStock(productID string) error {
 
 func (p Publisher) PublishProductBackInStock(productID string, quantity int) error {
 	event := ProductBackInStock{
-		Header:    NewMessageHeader("ProductBackInStock"),
+		Header:    newMessageHeader("ProductBackInStock"),
 		ProductID: productID,
 		Quantity:  quantity,
 	}
@@ -69,10 +68,10 @@ func (p Publisher) PublishProductBackInStock(productID string, quantity int) err
 	return p.pub.Publish("product-updates", msg)
 }
 
-func NewMessageHeader(eventName string) MessageHeader {
+func newMessageHeader(eventName string) MessageHeader {
 	return MessageHeader{
-		ID:         uuid.NewString(),
+		ID:         watermill.NewUUID(),
 		EventName:  eventName,
-		OccurredAt: time.Now().Format(time.RFC3339),
+		OccurredAt: time.Now().UTC().Format(time.RFC3339),
 	}
 }
