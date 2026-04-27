@@ -3,42 +3,75 @@ package service
 import (
 	"context"
 	"errors"
+	"log/slog"
 	stdHTTP "net/http"
 
+	"github.com/ThreeDotsLabs/watermill"
+	watermillMessage "github.com/ThreeDotsLabs/watermill/message"
 	"github.com/labstack/echo/v4"
+	"github.com/redis/go-redis/v9"
+	"golang.org/x/sync/errgroup"
 
 	ticketsHttp "tickets/http"
-	"tickets/worker"
+	"tickets/message"
 )
 
 type Service struct {
-	echoRouter *echo.Echo
-	worker     *worker.Worker
+	watermillRouter *watermillMessage.Router
+	echoRouter      *echo.Echo
 }
 
 func New(
-	spreadsheetsAPI worker.SpreadsheetsAPI,
-	receiptsService worker.ReceiptsService,
+	redisClient *redis.Client,
+	spreadsheetsAPI message.SpreadsheetsAPI,
+	receiptsService message.ReceiptsService,
 ) Service {
-	w := worker.NewWorker(spreadsheetsAPI, receiptsService)
+	watermillLogger := watermill.NewSlogLogger(slog.Default())
 
-	echoRouter := ticketsHttp.NewHttpRouter(w)
+	var redisPublisher watermillMessage.Publisher
+	redisPublisher = message.NewRedisPublisher(redisClient, watermillLogger)
+
+	watermillRouter := message.NewWatermillRouter(
+		receiptsService,
+		spreadsheetsAPI,
+		redisClient,
+		watermillLogger,
+	)
+
+	echoRouter := ticketsHttp.NewHttpRouter(
+		redisPublisher,
+	)
 
 	return Service{
-		echoRouter: echoRouter,
-		worker:     w,
+		watermillRouter,
+		echoRouter,
 	}
 }
 
 func (s Service) Run(ctx context.Context) error {
-	go func() {
-		s.worker.Run(ctx)
-	}()
+	errgrp, ctx := errgroup.WithContext(ctx)
 
-	err := s.echoRouter.Start(":8080")
-	if err != nil && !errors.Is(err, stdHTTP.ErrServerClosed) {
-		return err
-	}
+	errgrp.Go(func() error {
+		return s.watermillRouter.Run(ctx)
+	})
 
-	return nil
+	errgrp.Go(func() error {
+		// we don't want to start HTTP server before Watermill router (so service won't be healthy before it's ready)
+		<-s.watermillRouter.Running()
+
+		err := s.echoRouter.Start(":8080")
+
+		if err != nil && !errors.Is(err, stdHTTP.ErrServerClosed) {
+			return err
+		}
+
+		return nil
+	})
+
+	errgrp.Go(func() error {
+		<-ctx.Done()
+		return s.echoRouter.Shutdown(context.Background())
+	})
+
+	return errgrp.Wait()
 }

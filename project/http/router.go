@@ -1,17 +1,22 @@
 package http
 
 import (
-	libHttp "github.com/ThreeDotsLabs/go-event-driven/v2/common/http"
-	"github.com/labstack/echo/v4"
+	"net/http"
 
-	"tickets/worker"
+	libHttp "github.com/ThreeDotsLabs/go-event-driven/v2/common/http"
+	"github.com/ThreeDotsLabs/watermill/message"
+	"github.com/labstack/echo/v4"
 )
 
-func NewHttpRouter(w *worker.Worker) *echo.Echo {
+func NewHttpRouter(publisher message.Publisher) *echo.Echo {
 	e := libHttp.NewEcho()
 
+	e.GET("/health", func(c echo.Context) error {
+		return c.String(http.StatusOK, "ok")
+	})
+
 	handler := Handler{
-		worker: w,
+		publisher: publisher,
 	}
 
 	e.POST("/tickets-confirmation", handler.PostTicketsConfirmation)
