@@ -2,6 +2,7 @@ package message
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/ThreeDotsLabs/watermill"
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
@@ -17,13 +18,14 @@ type ReceiptsService interface {
 	IssueReceipt(ctx context.Context, ticketID string) error
 }
 
-func NewHandlers(
+func NewWatermillRouter(
 	receiptsService ReceiptsService,
 	spreadsheetsAPI SpreadsheetsAPI,
 	rdb *redis.Client,
 	watermillLogger watermill.LoggerAdapter,
-	router *message.Router,
-) {
+) *message.Router {
+	router := message.NewDefaultRouter(watermillLogger)
+
 	issueReceiptSub, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
 		Client:        rdb,
 		ConsumerGroup: "issue-receipt",
@@ -41,32 +43,31 @@ func NewHandlers(
 	}
 
 	router.AddConsumerHandler(
-		"issue-receipt-handler",
+		"issue_receipt",
 		"issue-receipt",
 		issueReceiptSub,
 		func(msg *message.Message) error {
 			err := receiptsService.IssueReceipt(msg.Context(), string(msg.Payload))
 			if err != nil {
-				return err
+				return fmt.Errorf("failed to issue receipt: %w", err)
 			}
+
 			return nil
 		},
 	)
 
 	router.AddConsumerHandler(
-		"append-to-tracker-handler",
+		"append_to_tracker",
 		"append-to-tracker",
 		appendToTrackerSub,
 		func(msg *message.Message) error {
-			err := spreadsheetsAPI.AppendRow(
+			return spreadsheetsAPI.AppendRow(
 				msg.Context(),
 				"tickets-to-print",
 				[]string{string(msg.Payload)},
 			)
-			if err != nil {
-				return err
-			}
-			return nil
 		},
 	)
+
+	return router
 }
