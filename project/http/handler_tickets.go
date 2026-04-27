@@ -32,20 +32,21 @@ func (h Handler) PostTicketsStatus(c echo.Context) error {
 
 	for _, ticket := range request.Tickets {
 		if ticket.Status == "confirmed" {
-			ticketBookingConfirmed := entities.TicketBookingConfirmed{
+			event := entities.TicketBookingConfirmed{
 				Header:        entities.NewMessageHeader(),
 				TicketID:      ticket.TicketID,
 				CustomerEmail: ticket.CustomerEmail,
 				Price:         ticket.Price,
 			}
 
-			ticketBookingConfirmedJSON, err := json.Marshal(ticketBookingConfirmed)
+			payload, err := json.Marshal(event)
 			if err != nil {
 				return err
 			}
 
-			msg := message.NewMessage(watermill.NewUUID(), ticketBookingConfirmedJSON)
-			err = h.publisher.Publish("append-to-tracker", msg)
+			msg := message.NewMessage(watermill.NewUUID(), payload)
+
+			err = h.publisher.Publish("TicketBookingConfirmed", msg)
 			if err != nil {
 				return err
 			}
