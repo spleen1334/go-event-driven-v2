@@ -32,34 +32,19 @@ func (h Handler) PostTicketsStatus(c echo.Context) error {
 
 	for _, ticket := range request.Tickets {
 		if ticket.Status == "confirmed" {
-			issueReceiptPayload := entities.IssueReceiptPayload{
-				TicketID: ticket.TicketID,
-				Price:    ticket.Price,
-			}
-
-			issueReceiptJSON, err := json.Marshal(issueReceiptPayload)
-			if err != nil {
-				return err
-			}
-
-			msg := message.NewMessage(watermill.NewUUID(), issueReceiptJSON)
-			err = h.publisher.Publish("issue-receipt", msg)
-			if err != nil {
-				return err
-			}
-
-			appendToTrackerPayload := entities.AppendToTrackerPayload{
+			ticketBookingConfirmed := entities.TicketBookingConfirmed{
+				Header:        entities.NewMessageHeader(),
 				TicketID:      ticket.TicketID,
 				CustomerEmail: ticket.CustomerEmail,
 				Price:         ticket.Price,
 			}
 
-			appendToTrackerJSON, err := json.Marshal(appendToTrackerPayload)
+			ticketBookingConfirmedJSON, err := json.Marshal(ticketBookingConfirmed)
 			if err != nil {
 				return err
 			}
 
-			msg = message.NewMessage(watermill.NewUUID(), appendToTrackerJSON)
+			msg := message.NewMessage(watermill.NewUUID(), ticketBookingConfirmedJSON)
 			err = h.publisher.Publish("append-to-tracker", msg)
 			if err != nil {
 				return err

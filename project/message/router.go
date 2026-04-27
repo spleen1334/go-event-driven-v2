@@ -3,7 +3,6 @@ package message
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log/slog"
 
 	"github.com/ThreeDotsLabs/watermill"
@@ -30,14 +29,6 @@ func NewWatermillRouter(
 ) *message.Router {
 	router := message.NewDefaultRouter(watermillLogger)
 
-	issueReceiptSub, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
-		Client:        rdb,
-		ConsumerGroup: "issue-receipt",
-	}, watermillLogger)
-	if err != nil {
-		panic(err)
-	}
-
 	appendToTrackerSub, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
 		Client:        rdb,
 		ConsumerGroup: "append-to-tracker",
@@ -47,42 +38,13 @@ func NewWatermillRouter(
 	}
 
 	router.AddConsumerHandler(
-		"issue_receipt",
-		"issue-receipt",
-		issueReceiptSub,
-		func(msg *message.Message) error {
-			ctx := msg.Context()
-
-			var payload entities.IssueReceiptPayload
-			err := json.Unmarshal(msg.Payload, &payload)
-			if err != nil {
-				return err
-			}
-
-			slog.Info("Issuing receipt")
-
-			request := entities.IssueReceiptRequest{
-				TicketID: payload.TicketID,
-				Price:    payload.Price,
-			}
-
-			err = receiptsService.IssueReceipt(ctx, request)
-			if err != nil {
-				return fmt.Errorf("failed to issue receipt: %w", err)
-			}
-
-			return nil
-		},
-	)
-
-	router.AddConsumerHandler(
 		"append_to_tracker",
-		"append-to-tracker",
+		"TicketBookingConfirmed",
 		appendToTrackerSub,
 		func(msg *message.Message) error {
 			ctx := msg.Context()
 
-			var payload entities.AppendToTrackerPayload
+			var payload entities.TicketBookingConfirmed
 			err := json.Unmarshal(msg.Payload, &payload)
 			if err != nil {
 				return err
