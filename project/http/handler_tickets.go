@@ -23,12 +23,6 @@ type TicketStatusRequest struct {
 	CustomerEmail string         `json:"customer_email"`
 }
 
-type AppendToTrackerPayload struct {
-	TicketID      string         `json:"ticket_id"`
-	CustomerEmail string         `json:"customer_email"`
-	Price         entities.Money `json:"price"`
-}
-
 func (h Handler) PostTicketsStatus(c echo.Context) error {
 	var request TicketsStatusRequest
 	err := c.Bind(&request)
@@ -39,24 +33,24 @@ func (h Handler) PostTicketsStatus(c echo.Context) error {
 	for _, ticket := range request.Tickets {
 		if ticket.Status == "confirmed" {
 			msg := message.NewMessage(watermill.NewUUID(), []byte(ticket.TicketID))
-
 			err = h.publisher.Publish("issue-receipt", msg)
 			if err != nil {
 				return err
 			}
 
-			payload := AppendToTrackerPayload{
+			appendToTrackerPayload := entities.AppendToTrackerPayload{
 				TicketID:      ticket.TicketID,
 				CustomerEmail: ticket.CustomerEmail,
 				Price:         ticket.Price,
 			}
-			json, err := json.Marshal(payload)
+
+			appendToTrackerJSON, err := json.Marshal(appendToTrackerPayload)
 			if err != nil {
 				return err
 			}
 
-			msgApnd := message.NewMessage(watermill.NewUUID(), json)
-			err = h.publisher.Publish("append-to-tracker", msgApnd)
+			msg = message.NewMessage(watermill.NewUUID(), appendToTrackerJSON)
+			err = h.publisher.Publish("append-to-tracker", msg)
 			if err != nil {
 				return err
 			}

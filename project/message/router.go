@@ -4,11 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 
 	"github.com/ThreeDotsLabs/watermill"
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
 	"github.com/ThreeDotsLabs/watermill/message"
 	"github.com/redis/go-redis/v9"
+
+	"tickets/entities"
 )
 
 type SpreadsheetsAPI interface {
@@ -17,17 +20,6 @@ type SpreadsheetsAPI interface {
 
 type ReceiptsService interface {
 	IssueReceipt(ctx context.Context, ticketID string) error
-}
-
-type Price struct {
-	Amount   string `json:"amount"`
-	Currency string `json:"currency"`
-}
-
-type AppendToTrackerPayload struct {
-	TicketID      string `json:"ticket_id"`
-	CustomerEmail string `json:"customer_email"`
-	Price         Price  `json:"price"`
 }
 
 func NewWatermillRouter(
@@ -73,12 +65,18 @@ func NewWatermillRouter(
 		"append-to-tracker",
 		appendToTrackerSub,
 		func(msg *message.Message) error {
-			var payload AppendToTrackerPayload
-			if err := json.Unmarshal(msg.Payload, &payload); err != nil {
-				return fmt.Errorf("failed to unmarshal payload: %w", err)
+			ctx := msg.Context()
+
+			var payload entities.AppendToTrackerPayload
+			err := json.Unmarshal(msg.Payload, &payload)
+			if err != nil {
+				return err
 			}
+
+			slog.Info("Appending ticket to the tracker")
+
 			return spreadsheetsAPI.AppendRow(
-				msg.Context(),
+				ctx,
 				"tickets-to-print",
 				[]string{payload.TicketID, payload.CustomerEmail, payload.Price.Amount, payload.Price.Currency},
 			)
