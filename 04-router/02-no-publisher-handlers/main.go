@@ -28,11 +28,11 @@ func main() {
 	}
 
 	router.AddConsumerHandler(
-		"router",
+		"temperature",
 		"temperature-fahrenheit",
 		sub,
 		func(msg *message.Message) error {
-			fmt.Printf("Temperature read: %s\n", string(msg.Payload))
+			fmt.Printf("Temperature read: %s\n", msg.Payload)
 			return nil
 		},
 	)
