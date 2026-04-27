@@ -15,7 +15,7 @@ func NewHttpRouter(publisher message.Publisher) *echo.Echo {
 		publisher: publisher,
 	}
 
-	e.POST("/tickets-confirmation", handler.PostTicketsConfirmation)
+	e.POST("/tickets-status", handler.PostTicketsStatus)
 
 	e.GET("/health", func(c echo.Context) error {
 		return c.String(http.StatusOK, "ok")
