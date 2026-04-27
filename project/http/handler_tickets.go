@@ -1,6 +1,7 @@
 package http
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 
@@ -22,6 +23,12 @@ type TicketStatusRequest struct {
 	CustomerEmail string         `json:"customer_email"`
 }
 
+type AppendToTrackerPayload struct {
+	TicketID      string         `json:"ticket_id"`
+	CustomerEmail string         `json:"customer_email"`
+	Price         entities.Money `json:"price"`
+}
+
 func (h Handler) PostTicketsStatus(c echo.Context) error {
 	var request TicketsStatusRequest
 	err := c.Bind(&request)
@@ -38,7 +45,18 @@ func (h Handler) PostTicketsStatus(c echo.Context) error {
 				return err
 			}
 
-			err = h.publisher.Publish("append-to-tracker", msg)
+			payload := AppendToTrackerPayload{
+				TicketID:      ticket.TicketID,
+				CustomerEmail: ticket.CustomerEmail,
+				Price:         ticket.Price,
+			}
+			json, err := json.Marshal(payload)
+			if err != nil {
+				return err
+			}
+
+			msgApnd := message.NewMessage(watermill.NewUUID(), json)
+			err = h.publisher.Publish("append-to-tracker", msgApnd)
 			if err != nil {
 				return err
 			}
