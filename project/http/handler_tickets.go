@@ -32,7 +32,13 @@ func (h Handler) PostTicketsStatus(c echo.Context) error {
 
 	for _, ticket := range request.Tickets {
 		if ticket.Status == "confirmed" {
-			msg := message.NewMessage(watermill.NewUUID(), []byte(ticket.TicketID))
+			issueReceiptPayload := entities.IssueReceiptPayload{
+				TicketID: ticket.TicketID,
+				Price:    ticket.Price,
+			}
+			issueReceiptPayloadJSON, err := json.Marshal(issueReceiptPayload)
+
+			msg := message.NewMessage(watermill.NewUUID(), issueReceiptPayloadJSON)
 			err = h.publisher.Publish("issue-receipt", msg)
 			if err != nil {
 				return err
