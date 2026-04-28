@@ -49,4 +49,21 @@ func useMiddlewares(router *message.Router) {
 			return msgs, err
 		}
 	})
+
+	router.AddMiddleware(func(next message.HandlerFunc) message.HandlerFunc {
+		return func(msg *message.Message) ([]*message.Message, error) {
+			msgs, err := next(msg)
+			if err != nil {
+				logger := log.FromContext(msg.Context()).With(
+					"message_id", msg.UUID,
+					"error", err,
+				)
+
+				logger.Info("Error while handling a message")
+				return nil, err
+			}
+
+			return msgs, err
+		}
+	})
 }
