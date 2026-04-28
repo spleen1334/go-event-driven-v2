@@ -66,6 +66,18 @@ func TestComponent(t *testing.T) {
 		ticket,
 		"tickets-to-print",
 	)
+
+	ticket.Status = "canceled"
+	sendTicketsStatus(t, ticketsHttp.TicketsStatusRequest{
+		Tickets: []ticketsHttp.TicketStatusRequest{ticket},
+	})
+
+	assertRowToSheetAdded(
+		t,
+		spreadsheetsAPI,
+		ticket,
+		"tickets-to-refund",
+	)
 }
 
 func assertRowToSheetAdded(t *testing.T, spreadsheetsAPI *adapters.SpreadsheetsAPIStub, ticket ticketsHttp.TicketStatusRequest, sheetName string) bool {
@@ -138,8 +150,8 @@ func assertReceiptForTicketIssued(t *testing.T, receiptsService *adapters.Receip
 		ok = true
 		break
 	}
-
 	require.Truef(t, ok, "receipt for ticket %s not found", ticket.TicketID)
+
 	assert.Equal(t, ticket.TicketID, receipt.TicketID)
 	assert.Equal(t, ticket.Price.Amount, receipt.Price.Amount)
 	assert.Equal(t, ticket.Price.Currency, receipt.Price.Currency)
