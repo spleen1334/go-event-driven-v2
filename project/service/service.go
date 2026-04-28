@@ -33,6 +33,8 @@ func New(
 	spreadsheetsAPI event.SpreadsheetsAPI,
 	receiptsService event.ReceiptsService,
 ) Service {
+	ticketsRepo := db.NewTicketsRepository(dbConn)
+
 	watermillLogger := watermill.NewSlogLogger(log.FromContext(context.Background()))
 
 	redisPublisher := message.NewRedisPublisher(redisClient, watermillLogger)
@@ -42,6 +44,7 @@ func New(
 	eventsHandler := event.NewHandler(
 		spreadsheetsAPI,
 		receiptsService,
+		ticketsRepo,
 	)
 	eventProcessorConfig := event.NewProcessorConfig(redisClient, watermillLogger)
 

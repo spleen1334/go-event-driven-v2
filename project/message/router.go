@@ -31,6 +31,10 @@ func NewWatermillRouter(eventProcessorConfig cqrs.EventProcessorConfig, eventHan
 			"IssueReceipt",
 			eventHandler.IssueReceipt,
 		),
+		cqrs.NewEventHandler(
+			"StoreTickets",
+			eventHandler.StoreTickets,
+		),
 	)
 
 	return router
