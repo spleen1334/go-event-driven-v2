@@ -31,6 +31,8 @@ func New(
 
 	redisPublisher := message.NewRedisPublisher(redisClient, watermillLogger)
 
+	eventBus := event.NewBus(redisPublisher)
+
 	watermillRouter := message.NewWatermillRouter(
 		receiptsService,
 		spreadsheetsAPI,
@@ -39,7 +41,7 @@ func New(
 	)
 
 	echoRouter := ticketsHttp.NewHttpRouter(
-		redisPublisher,
+		eventBus,
 	)
 
 	return Service{
