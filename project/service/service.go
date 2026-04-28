@@ -3,26 +3,32 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	stdHTTP "net/http"
 
 	"github.com/ThreeDotsLabs/go-event-driven/v2/common/log"
 	"github.com/ThreeDotsLabs/watermill"
 	watermillMessage "github.com/ThreeDotsLabs/watermill/message"
+	"github.com/jmoiron/sqlx"
 	"github.com/labstack/echo/v4"
+	_ "github.com/lib/pq"
 	"github.com/redis/go-redis/v9"
 	"golang.org/x/sync/errgroup"
 
+	"tickets/db"
 	ticketsHttp "tickets/http"
 	"tickets/message"
 	"tickets/message/event"
 )
 
 type Service struct {
+	db              *sqlx.DB
 	watermillRouter *watermillMessage.Router
 	echoRouter      *echo.Echo
 }
 
 func New(
+	dbConn *sqlx.DB,
 	redisClient *redis.Client,
 	spreadsheetsAPI event.SpreadsheetsAPI,
 	receiptsService event.ReceiptsService,
@@ -37,7 +43,6 @@ func New(
 		spreadsheetsAPI,
 		receiptsService,
 	)
-
 	eventProcessorConfig := event.NewProcessorConfig(redisClient, watermillLogger)
 
 	watermillRouter := message.NewWatermillRouter(
@@ -51,12 +56,17 @@ func New(
 	)
 
 	return Service{
+		dbConn,
 		watermillRouter,
 		echoRouter,
 	}
 }
 
 func (s Service) Run(ctx context.Context) error {
+	if err := db.InitializeDatabaseSchema(s.db); err != nil {
+		return fmt.Errorf("failed to initialize database schema: %w", err)
+	}
+
 	errgrp, ctx := errgroup.WithContext(ctx)
 
 	errgrp.Go(func() error {
