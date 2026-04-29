@@ -21,5 +21,6 @@ func (h Handler) IssueReceipt(ctx context.Context, event *entities.TicketBooking
 	if err != nil {
 		return fmt.Errorf("failed to issue receipt: %w", err)
 	}
+
 	return nil
 }
