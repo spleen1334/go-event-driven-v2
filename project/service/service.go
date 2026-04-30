@@ -31,6 +31,7 @@ type Service struct {
 func New(
 	dbConn *sqlx.DB,
 	redisClient *redis.Client,
+	deadNationAPI event.DeadNationAPI,
 	spreadsheetsAPI event.SpreadsheetsAPI,
 	receiptsService event.ReceiptsService,
 	filesAPI event.FilesAPI,
@@ -46,10 +47,12 @@ func New(
 	eventBus := event.NewBus(redisPublisher)
 
 	eventsHandler := event.NewHandler(
+		deadNationAPI,
 		spreadsheetsAPI,
 		receiptsService,
 		filesAPI,
 		ticketsRepo,
+		showsRepo,
 		eventBus,
 	)
 
