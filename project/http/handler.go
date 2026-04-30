@@ -9,9 +9,10 @@ import (
 )
 
 type Handler struct {
-	eventBus        *cqrs.EventBus
-	ticketsRepo     TicketsRepository
-	showsRepository ShowsRepository
+	eventBus           *cqrs.EventBus
+	ticketsRepo        TicketsRepository
+	showsRepository    ShowsRepository
+	bookingsRepository BookingsRepository
 }
 
 type TicketsRepository interface {
