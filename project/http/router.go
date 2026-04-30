@@ -11,6 +11,7 @@ import (
 func NewHttpRouter(
 	eventBus *cqrs.EventBus,
 	ticketsRepository TicketsRepository,
+	showsRepository ShowsRepository,
 ) *echo.Echo {
 	e := libHttp.NewEcho()
 
@@ -19,13 +20,16 @@ func NewHttpRouter(
 	})
 
 	handler := Handler{
-		eventBus:    eventBus,
-		ticketsRepo: ticketsRepository,
+		eventBus:        eventBus,
+		ticketsRepo:     ticketsRepository,
+		showsRepository: showsRepository,
 	}
 
 	e.POST("/tickets-status", handler.PostTicketsStatus)
 
 	e.GET("/tickets", handler.GetTickets)
+
+	e.POST("/shows", handler.PostShows)
 
 	return e
 }
