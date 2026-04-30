@@ -50,3 +50,11 @@ type TicketPrinted struct {
 	TicketID string `json:"ticket_id"`
 	FileName string `json:"file_name"`
 }
+
+type BookingMade struct {
+	Header          MessageHeader `json:"header"`
+	NumberOfTickets int           `json:"number_of_tickets"`
+	BookingID       uuid.UUID     `json:"booking_id"`
+	CustomerEmail   string        `json:"customer_email"`
+	ShowID          uuid.UUID     `json:"show_id"`
+}
