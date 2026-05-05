@@ -29,12 +29,17 @@ type Service struct {
 	echoRouter      *echo.Echo
 }
 
+type ReceiptService interface {
+	event.ReceiptsService
+	command.ReceiptsService
+}
+
 func New(
 	dbConn *sqlx.DB,
 	redisClient *redis.Client,
 	deadNationAPI event.DeadNationAPI,
 	spreadsheetsAPI event.SpreadsheetsAPI,
-	receiptsService event.ReceiptsService,
+	receiptsService ReceiptService,
 	filesAPI event.FilesAPI,
 ) Service {
 	ticketsRepo := db.NewTicketsRepository(dbConn)
@@ -57,16 +62,23 @@ func New(
 		eventBus,
 	)
 
+	commandsHandler := command.NewHandler(
+		eventBus,
+		receiptsService,
+	)
 	commandBus := command.NewBus(redisPublisher, command.NewBusConfig(watermillLogger))
 
 	postgresSubscriber := outbox.NewPostgresSubscriber(dbConn.DB, watermillLogger)
 	eventProcessorConfig := event.NewProcessorConfig(redisClient, watermillLogger)
+	commandProcessorConfig := command.NewProcessorConfig(redisClient, watermillLogger)
 
 	watermillRouter := message.NewWatermillRouter(
 		postgresSubscriber,
 		redisPublisher,
 		eventProcessorConfig,
 		eventsHandler,
+		commandProcessorConfig,
+		commandsHandler,
 		watermillLogger,
 	)
 
