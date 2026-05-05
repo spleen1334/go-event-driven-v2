@@ -26,6 +26,38 @@ func NewOpsBookingReadModel(db *sqlx.DB) OpsBookingReadModel {
 	return OpsBookingReadModel{db: db}
 }
 
+func (r OpsBookingReadModel) AllBookings() ([]entities.OpsBooking, error) {
+	query := "SELECT payload FROM read_model_ops_bookings"
+	var quaryArgs []any
+
+	rows, err := r.db.Query(query, quaryArgs...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var result []entities.OpsBooking
+	for rows.Next() {
+		var payload []byte
+		if err := rows.Scan(&payload); err != nil {
+			return nil, err
+		}
+
+		var reservation entities.OpsBooking
+		if err := json.Unmarshal(payload, &reservation); err != nil {
+			return nil, err
+		}
+
+		result = append(result, reservation)
+	}
+
+	return result, nil
+}
+
+func (r OpsBookingReadModel) ReservationReadModel(ctx context.Context, bookingID string) (entities.OpsBooking, error) {
+	return r.findReadModelByBookingID(ctx, bookingID, r.db)
+}
+
 func (r OpsBookingReadModel) OnBookingMade(ctx context.Context, bookingMade *entities.BookingMade) error {
 	// this is the first event that should arrive, so we create the read model
 	err := r.createReadModel(ctx, entities.OpsBooking{

@@ -91,6 +91,7 @@ func New(
 		eventBus,
 		commandBus,
 		ticketsRepo,
+		OpsBookingReadModel,
 		showsRepo,
 		bookingsRepository,
 	)

@@ -12,6 +12,7 @@ func NewHttpRouter(
 	eventBus *cqrs.EventBus,
 	commandBus *cqrs.CommandBus,
 	ticketsRepository TicketsRepository,
+	opsBookingReadModel OpsBookingReadModel,
 	showsRepository ShowsRepository,
 	bookingsRepository BookingsRepository,
 ) *echo.Echo {
@@ -22,11 +23,12 @@ func NewHttpRouter(
 	})
 
 	handler := Handler{
-		eventBus:           eventBus,
-		commandBus:         commandBus,
-		ticketsRepo:        ticketsRepository,
-		showsRepository:    showsRepository,
-		bookingsRepository: bookingsRepository,
+		eventBus:            eventBus,
+		commandBus:          commandBus,
+		ticketsRepo:         ticketsRepository,
+		opsBookingReadModel: opsBookingReadModel,
+		showsRepository:     showsRepository,
+		bookingsRepository:  bookingsRepository,
 	}
 
 	e.POST("/tickets-status", handler.PostTicketsStatus)
@@ -36,6 +38,9 @@ func NewHttpRouter(
 	e.POST("/book-tickets", handler.PostBookTickets)
 
 	e.POST("/shows", handler.PostShows)
+
+	e.GET("/ops/bookings", handler.GetOpsTickets)
+	e.GET("/ops/bookings/:id", handler.GetOpsTicket)
 
 	return e
 }
