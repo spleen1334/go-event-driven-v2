@@ -40,7 +40,7 @@ func NewProcessor(router *message.Router, sender Sender, sub message.Subscriber,
 	}
 
 	err = commandProcessor.AddHandlers(cqrs.NewCommandHandler(
-		"send_notification",
+		"send_notifitdcation",
 		func(ctx context.Context, event *SendNotification) error {
 			fmt.Println("Sending notification", event.NotificationID, event.Email, event.Message)
 			return sender.SendNotification(ctx, event.NotificationID, event.Email, event.Message)
