@@ -26,6 +26,6 @@ type ShowsRepository interface {
 }
 
 type OpsBookingReadModel interface {
-	AllBookings() ([]entities.OpsBooking, error)
+	AllBookings(receiptIssueDateFilter string) ([]entities.OpsBooking, error)
 	ReservationReadModel(ctx context.Context, id string) (entities.OpsBooking, error)
 }
