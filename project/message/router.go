@@ -5,6 +5,7 @@ import (
 	"github.com/ThreeDotsLabs/watermill/components/cqrs"
 	"github.com/ThreeDotsLabs/watermill/message"
 
+	"tickets/db"
 	"tickets/message/command"
 	"tickets/message/event"
 	"tickets/message/outbox"
@@ -17,6 +18,7 @@ func NewWatermillRouter(
 	eventHandler event.Handler,
 	commandProcessorConfig cqrs.CommandProcessorConfig,
 	commandsHandler command.Handler,
+	opsReadModel db.OpsBookingReadModel,
 	watermillLogger watermill.LoggerAdapter,
 ) *message.Router {
 	router := message.NewDefaultRouter(watermillLogger)
@@ -58,6 +60,26 @@ func NewWatermillRouter(
 		cqrs.NewEventHandler(
 			"RemoveCanceledTicket",
 			eventHandler.RemoveCanceledTicket,
+		),
+		cqrs.NewEventHandler(
+			"ops_read_model.OnBookingMade",
+			opsReadModel.OnBookingMade,
+		),
+		cqrs.NewEventHandler(
+			"ops_read_model.IssueReceiptHandler",
+			opsReadModel.OnTicketReceiptIssued,
+		),
+		cqrs.NewEventHandler(
+			"ops_read_model.OnTicketBookingConfirmed",
+			opsReadModel.OnTicketBookingConfirmed,
+		),
+		cqrs.NewEventHandler(
+			"ops_read_model.OnTicketPrinted",
+			opsReadModel.OnTicketPrinted,
+		),
+		cqrs.NewEventHandler(
+			"ops_read_model.OnTicketRefunded",
+			opsReadModel.OnTicketRefunded,
 		),
 	)
 
