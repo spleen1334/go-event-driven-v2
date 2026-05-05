@@ -51,6 +51,15 @@ type TicketPrinted struct {
 	FileName string `json:"file_name"`
 }
 
+type TicketReceiptIssued struct {
+	Header MessageHeader `json:"header"`
+
+	TicketID      string `json:"ticket_id"`
+	ReceiptNumber string `json:"receipt_number"`
+
+	IssuedAt time.Time `json:"issued_at"`
+}
+
 type BookingMade struct {
 	Header          MessageHeader `json:"header"`
 	NumberOfTickets int           `json:"number_of_tickets"`
