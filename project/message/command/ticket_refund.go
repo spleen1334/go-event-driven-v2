@@ -22,5 +22,14 @@ func (h Handler) RefundTicket(ctx context.Context, ticketRefund *entities.Refund
 		return fmt.Errorf("failed to void receipt: %w", err)
 	}
 
+	err = h.paymentsServiceClient.RefundPayment(ctx, entities.PaymentRefund{
+		TicketID:       ticketRefund.TicketID,
+		RefundReason:   "ticket refunded",
+		IdempotencyKey: idempotencyKey,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to refund payment: %w", err)
+	}
+
 	return nil
 }
