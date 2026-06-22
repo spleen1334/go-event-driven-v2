@@ -9,3 +9,38 @@
 CLAUDE.md
 AGENTS.md
 .mcp.json
+
+# Go build artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.out
+
+# Build outputs and local data
+bin/
+build/
+dist/
+tmp/
+db-data/
+project/db-data/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
